@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "User Account",
+      "description": "Private Google-authenticated user account metadata. Accessible only by the owning user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Google account display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional private Google account email (strictly isolated to owner)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google avatar photo URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ProgressCard": {
+      "title": "Progress Card",
+      "description": "Non-private habit and growth statistics card for cross-device comparison. Never contains journal text or PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this progress card."
+        },
+        "profileId": {
+          "type": "string",
+          "description": "Local profile identifier."
+        },
+        "profileName": {
+          "type": "string",
+          "description": "Display name shown on comparison cards."
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Optional short personal tagline."
+        },
+        "accentColorKey": {
+          "type": "string",
+          "description": "Theme accent key for the profile card."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["community", "private"],
+          "description": "Controls whether other signed-in users can view this stats card."
+        },
+        "year": {
+          "type": "integer",
+          "description": "Tracking year (e.g., 2027)."
+        },
+        "dailyCompleted": {
+          "type": "integer"
+        },
+        "dailyEligible": {
+          "type": "integer"
+        },
+        "yearlyCompleted": {
+          "type": "integer"
+        },
+        "yearlyEligible": {
+          "type": "integer"
+        },
+        "bestStreak": {
+          "type": "integer"
+        },
+        "topCurrentStreak": {
+          "type": "integer"
+        },
+        "studyMinutes": {
+          "type": "integer"
+        },
+        "walkingKm": {
+          "type": "number"
+        },
+        "workoutMinutes": {
+          "type": "integer"
+        },
+        "englishMinutes": {
+          "type": "integer"
+        },
+        "milestonesCompleted": {
+          "type": "integer"
+        },
+        "skillsCount": {
+          "type": "integer"
+        },
+        "achievementsUnlocked": {
+          "type": "integer"
+        },
+        "achievementsTotal": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when card was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "profileId",
+        "profileName",
+        "accentColorKey",
+        "visibility",
+        "year",
+        "dailyCompleted",
+        "dailyEligible",
+        "yearlyCompleted",
+        "yearlyEligible",
+        "bestStreak",
+        "topCurrentStreak",
+        "studyMinutes",
+        "walkingKm",
+        "workoutMinutes",
+        "englishMinutes",
+        "milestonesCompleted",
+        "skillsCount",
+        "achievementsUnlocked",
+        "achievementsTotal",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private Google-authenticated user metadata."
+    },
+    "/progress_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/ProgressCard" },
+      "description": "Progress summary cards shared across signed-in users when visibility is community."
+    }
+  }
+}

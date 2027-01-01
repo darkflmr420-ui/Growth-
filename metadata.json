@@ -1,0 +1,6 @@
+{
+  "name": "ELEVATE 2027",
+  "description": "Personal growth, yearly habit grid, study, skill, English communication, mood, and journal tracker for 2027 with separate Priyansh and Paramjeet profiles and offline-first cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- User Account (PII strictly isolated to owner) ---
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500));
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserAccount(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- Progress Cards (Non-private stats for cross-device comparison) ---
+    function isValidProgressCard(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.profileId is string && data.profileId.size() >= 1 && data.profileId.size() <= 80 &&
+             data.profileName is string && data.profileName.size() >= 1 && data.profileName.size() <= 60 &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 120)) &&
+             data.accentColorKey is string && data.accentColorKey.size() >= 1 && data.accentColorKey.size() <= 30 &&
+             data.visibility in ['community', 'private'] &&
+             data.year is int && data.year >= 2024 && data.year <= 2100 &&
+             data.dailyCompleted is int && data.dailyCompleted >= 0 && data.dailyCompleted <= 200 &&
+             data.dailyEligible is int && data.dailyEligible >= 0 && data.dailyEligible <= 200 &&
+             data.yearlyCompleted is int && data.yearlyCompleted >= 0 && data.yearlyCompleted <= 50000 &&
+             data.yearlyEligible is int && data.yearlyEligible >= 0 && data.yearlyEligible <= 50000 &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 10000 &&
+             data.topCurrentStreak is int && data.topCurrentStreak >= 0 && data.topCurrentStreak <= 10000 &&
+             data.studyMinutes is int && data.studyMinutes >= 0 && data.studyMinutes <= 1000000 &&
+             data.walkingKm is number && data.walkingKm >= 0 && data.walkingKm <= 100000 &&
+             data.workoutMinutes is int && data.workoutMinutes >= 0 && data.workoutMinutes <= 1000000 &&
+             data.englishMinutes is int && data.englishMinutes >= 0 && data.englishMinutes <= 1000000 &&
+             data.milestonesCompleted is int && data.milestonesCompleted >= 0 && data.milestonesCompleted <= 10000 &&
+             data.skillsCount is int && data.skillsCount >= 0 && data.skillsCount <= 500 &&
+             data.achievementsUnlocked is int && data.achievementsUnlocked >= 0 && data.achievementsUnlocked <= 500 &&
+             data.achievementsTotal is int && data.achievementsTotal >= 0 && data.achievementsTotal <= 500;
+    }
+
+    match /progress_cards/{cardId} {
+      allow get: if isValidId(cardId) && isSignedIn() && (
+        existing().userId == request.auth.uid || existing().visibility == 'community'
+      );
+
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || existing().visibility == 'community'
+      );
+
+      allow create: if isValidId(cardId) &&
+                       isSignedIn() &&
+                       incoming().keys().hasAll([
+                         'userId', 'profileId', 'profileName', 'accentColorKey', 'visibility', 'year',
+                         'dailyCompleted', 'dailyEligible', 'yearlyCompleted', 'yearlyEligible',
+                         'bestStreak', 'topCurrentStreak', 'studyMinutes', 'walkingKm',
+                         'workoutMinutes', 'englishMinutes', 'milestonesCompleted', 'skillsCount',
+                         'achievementsUnlocked', 'achievementsTotal', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'profileId', 'profileName', 'tagline', 'accentColorKey', 'visibility', 'year',
+                         'dailyCompleted', 'dailyEligible', 'yearlyCompleted', 'yearlyEligible',
+                         'bestStreak', 'topCurrentStreak', 'studyMinutes', 'walkingKm',
+                         'workoutMinutes', 'englishMinutes', 'milestonesCompleted', 'skillsCount',
+                         'achievementsUnlocked', 'achievementsTotal', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidProgressCard(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(cardId) &&
+                       isValidProgressCard(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().profileId == existing().profileId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'profileName', 'tagline', 'accentColorKey', 'visibility', 'year',
+                         'dailyCompleted', 'dailyEligible', 'yearlyCompleted', 'yearlyEligible',
+                         'bestStreak', 'topCurrentStreak', 'studyMinutes', 'walkingKm',
+                         'workoutMinutes', 'englishMinutes', 'milestonesCompleted', 'skillsCount',
+                         'achievementsUnlocked', 'achievementsTotal', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(cardId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}
